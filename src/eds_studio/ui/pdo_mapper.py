@@ -2,19 +2,120 @@
 Created on Dec 15, 2026
 
 @author: jgnoss
+
+pdo_mapper.py
 '''
 from __future__ import annotations
 from typing import List, Tuple
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QRectF, Qt, Signal
+from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (
     QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView,
     QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
-    QProgressBar, QPushButton, QSpinBox, QSplitter, QTableWidget,
+    QPushButton, QSpinBox, QSplitter, QTableWidget,
     QTableWidgetItem, QVBoxLayout, QWidget,
 )
 from eds_studio.core.eds_model import (
     CIA301_DATATYPES, CanObject, EdsDocument, SubObject,
 )
+
+
+SLOT_PALETTE = [
+    QColor("#bbdefb"),  # Soft Blue
+    QColor("#c8e6c9"),  # Soft Green
+    QColor("#ffe0b2"),  # Soft Orange
+    QColor("#e1bee7"),  # Soft Purple
+    QColor("#b2ebf2"),  # Soft Cyan
+    QColor("#fff9c4"),  # Soft Yellow
+    QColor("#f8bbd0"),  # Soft Pink
+    QColor("#d7ccc8"),  # Soft Taupe
+]
+
+class CanFrameRegisterWidget(QWidget):
+    """Datasheet-style 8-byte (64-bit) CAN payload register map visualizer."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._slots: List[Tuple[int, int, int, str]] = []  # (idx, sub, bits, name)
+        self._active = False
+        self.setMinimumHeight(94)
+        self.setMaximumHeight(104)
+        self.setMouseTracking(True)
+
+    def set_slots(self, slots: List[Tuple[int, int, int, str]], active: bool = True) -> None:
+        self._slots = list(slots)
+        self._active = active
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+
+        w = float(self.width()) - 8.0
+        left = 4.0
+        hdr_h = 26.0
+        body_y = hdr_h + 2.0
+        body_h = float(self.height()) - body_y - 4.0
+        byte_w = w / 8.0
+
+        # Byte 0 .. Byte 7 column headers
+        painter.setFont(QFont("Monospace", 8, QFont.Bold))
+        for b in range(8):
+            bx = left + b * byte_w
+            rect = QRectF(bx, 2.0, byte_w, hdr_h)
+            painter.setPen(QPen(QColor("#90a4ae"), 1.0))
+            painter.setBrush(QBrush(QColor("#eceff1")))
+            painter.drawRect(rect)
+            painter.setPen(QColor("#263238"))
+            painter.drawText(rect, Qt.AlignCenter, f"Byte {b}\n({b*8}..{b*8+7})")
+
+        # Full 64-bit background track
+        track_rect = QRectF(left, body_y, w, body_h)
+        if not self._active:
+            painter.setPen(QPen(QColor("#b0bec5"), 1.2, Qt.DashLine))
+            painter.setBrush(QBrush(QColor("#f5f5f5")))
+            painter.drawRect(track_rect)
+            painter.setPen(QColor("#78909c"))
+            painter.setFont(QFont("Sans", 9, QFont.StyleItalic))
+            painter.drawText(track_rect, Qt.AlignCenter, "PDO Disabled / Unconfigured")
+            return
+
+        # Draw each mapped slot proportionally across the 64-bit width
+        bit_cursor = 0
+        for slot_idx, (idx, sub, bits, name) in enumerate(self._slots):
+            if bits <= 0:
+                continue
+            draw_bits = min(bits, max(0, 64 - bit_cursor))
+            if draw_bits <= 0:
+                break
+            sx = left + (bit_cursor / 64.0) * w
+            sw = (draw_bits / 64.0) * w
+            srect = QRectF(sx, body_y, sw, body_h)
+
+            fill = SLOT_PALETTE[slot_idx % len(SLOT_PALETTE)]
+            painter.setPen(QPen(QColor("#37474f"), 1.5))
+            painter.setBrush(QBrush(fill))
+            painter.drawRect(srect)
+
+            painter.setPen(QColor("#111111"))
+            painter.setFont(QFont("Sans", 8, QFont.Bold))
+            label = f"{name}\n0x{idx:04X}:{sub:02X} ({bits}b)" if sw >= 70 else f"{bits}b"
+            painter.drawText(srect.adjusted(3, 2, -3, -2), Qt.AlignCenter | Qt.TextWordWrap, label)
+            bit_cursor += bits
+
+        # Draw remaining free bits (if < 64)
+        if bit_cursor < 64:
+            fx = left + (bit_cursor / 64.0) * w
+            fw = ((64 - bit_cursor) / 64.0) * w
+            frect = QRectF(fx, body_y, fw, body_h)
+            painter.setPen(QPen(QColor("#90a4ae"), 1.2, Qt.DashLine))
+            painter.setBrush(QBrush(QColor("#fafafa")))
+            painter.drawRect(frect)
+            painter.setPen(QColor("#78909c"))
+            painter.setFont(QFont("Sans", 8))
+            free_bits = 64 - bit_cursor
+            painter.drawText(frect, Qt.AlignCenter, f"Free ({free_bits}b)" if fw >= 55 else f"{free_bits}b")
+
 
 class PdoMapperWidget(QWidget):
     """Visual 64-bit CAN frame PDO mapping builder for RPDO1..4 and TPDO1..4."""
@@ -96,13 +197,18 @@ class PdoMapperWidget(QWidget):
         bar_row = QHBoxLayout()
         self.lbl_bits = QLabel("Payload: 0 / 64 bits (0 / 8 bytes)")
         self.lbl_bits.setStyleSheet("font-weight: bold;")
-        self.bar_bits = QProgressBar()
-        self.bar_bits.setRange(0, 64)
-        self.bar_bits.setValue(0)
-        self.bar_bits.setFormat("%v / 64 bits")
-        bar_row.addWidget(self.lbl_bits)
-        bar_row.addWidget(self.bar_bits)
-        map_layout.addLayout(bar_row)
+        
+        # Column 2: Mapped Application Objects + 64-Bit Frame Register Map
+        self.map_group = QGroupBox("Mapped Frame Payload (0x160x / 0x1A0x)")
+        map_layout = QVBoxLayout(self.map_group)
+
+        self.lbl_bits = QLabel("Payload: 0 / 64 bits (0 / 8 bytes)")
+        self.lbl_bits.setStyleSheet("font-weight: bold;")
+        map_layout.addWidget(self.lbl_bits)
+
+        self.reg_diagram = CanFrameRegisterWidget()
+        map_layout.addWidget(self.reg_diagram)
+
 
         self.tbl_mapped = QTableWidget(0, 4)
         self.tbl_mapped.setHorizontalHeaderLabels(["Slot", "Object", "Name", "Bits / Hex"])
@@ -194,7 +300,7 @@ class PdoMapperWidget(QWidget):
         if not exists:
             self.txt_cob_id.clear()
             self.tbl_mapped.setRowCount(0)
-            self.bar_bits.setValue(0)
+            self.reg_diagram.set_slots([], active=False)
             self.lbl_bits.setText("PDO not configured (click 'Enable / Create PDO')")
             return
 
@@ -205,10 +311,11 @@ class PdoMapperWidget(QWidget):
         self.spn_inhibit.setValue(int(comm_obj.subindices[3].default_value, 0) if 3 in comm_obj.subindices else 0)
         self.spn_event_timer.setValue(int(comm_obj.subindices[5].default_value, 0) if 5 in comm_obj.subindices else 0)
 
-        # Populate mapped slots table
+        # Populate mapped slots table & 8-byte register diagram
         count = int(map_obj.subindices[0].default_value, 0) if 0 in map_obj.subindices else 0
         self.tbl_mapped.setRowCount(count)
         total_bits = 0
+        diagram_slots: List[Tuple[int, int, int, str]] = []
 
         for slot in range(1, count + 1):
             sub = map_obj.subindices.get(slot)
@@ -217,12 +324,13 @@ class PdoMapperWidget(QWidget):
             t_idx, t_sub, bits = EdsDocument.decode_pdo_mapping(sub.default_value)
             total_bits += bits
             t_name = self._lookup_name(t_idx, t_sub)
+            diagram_slots.append((t_idx, t_sub, bits, t_name))
             self.tbl_mapped.setItem(slot - 1, 0, QTableWidgetItem(str(slot)))
             self.tbl_mapped.setItem(slot - 1, 1, QTableWidgetItem(f"0x{t_idx:04X}:{t_sub:02X}"))
             self.tbl_mapped.setItem(slot - 1, 2, QTableWidgetItem(t_name))
             self.tbl_mapped.setItem(slot - 1, 3, QTableWidgetItem(f"{bits}b  ({sub.default_value})"))
 
-        self.bar_bits.setValue(min(total_bits, 64))
+        self.reg_diagram.set_slots(diagram_slots, active=True)
         bytes_used = (total_bits + 7) // 8
         self.lbl_bits.setText(f"Payload: {total_bits} / 64 bits ({bytes_used} / 8 bytes)")
         if total_bits > 64:

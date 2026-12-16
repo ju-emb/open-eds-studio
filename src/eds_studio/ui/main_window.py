@@ -30,6 +30,8 @@ from eds_studio.ui.pdo_mapper import PdoMapperWidget
 from eds_studio.ui.metadata_editor import MetadataEditorWidget
 from eds_studio.ui.bus_configurator import BusConfiguratorWidget
 from eds_studio.ui.device_builder import GraphicalDeviceBuilderWidget
+from eds_studio.ui.schematic_canvas import BusSchematicTabWidget
+
 
 class MainWindow(QMainWindow):
     def __init__(self, workenv: str = "prod", parent=None):
@@ -157,10 +159,6 @@ class MainWindow(QMainWindow):
         
         self.bus_configurator = BusConfiguratorWidget(self.catalog, self.sysconfig, self)
         self.tabs.addTab(self.bus_configurator, "4. Bus Configurator (master.yml)")
-        
-        self.tabs.currentChanged.connect(
-            lambda idx: self.bus_configurator.refresh_catalog_combo() if idx == 3 else None
-        )
 
         self.device_builder = GraphicalDeviceBuilderWidget(
             user_plugins_dir=self.user_plugins_dir, parent=self
@@ -168,6 +166,10 @@ class MainWindow(QMainWindow):
         self.device_builder.device_generated.connect(self._on_device_built)
         self.tabs.addTab(self.device_builder, "5. Visual Device Builder")
 
+        self.schematic_tab = BusSchematicTabWidget(self.catalog, self.sysconfig, self)
+        self.tabs.addTab(self.schematic_tab, "6. Bus Schematic (CAD)")
+        
+        self.tabs.currentChanged.connect(self._on_tab_changed)
         
         main_layout.addWidget(self.tabs, stretch=3)
 
@@ -599,4 +601,9 @@ class MainWindow(QMainWindow):
         )
         QMessageBox.about(self, "About Open EDS Studio", about_html)
 
+    def _on_tab_changed(self, idx: int) -> None:
+        if idx == 3 and hasattr(self, "bus_configurator"):
+            self.bus_configurator.refresh_catalog_combo()
+        elif idx == 5 and hasattr(self, "schematic_tab"):
+            self.schematic_tab.refresh_palette()
 
