@@ -20,6 +20,7 @@ from eds_studio.core.eds_model import (
 from eds_studio.core.product_catalog import (
     CatalogSchemaError, ProductCatalog, ProductRecord,
 )
+from importlib.metadata import PackageNotFoundError, version as pkg_version
 from eds_studio.core.validator import validate_eds
 from eds_studio.plugins.loader import load_exporter_plugins
 from eds_studio.plugins.templates.cia401 import create_cia401_io_device
@@ -127,6 +128,12 @@ class MainWindow(QMainWindow):
                 act_exp.setToolTip(exp.unavailable_reason())
             act_exp.triggered.connect(lambda checked=False, e=exp: self._on_export(e))
             tools_menu.addAction(act_exp)
+            
+        # Help Menu
+        help_menu = menubar.addMenu("&Help")
+        act_about = QAction("&About Open EDS Studio...", self)
+        act_about.triggered.connect(self._on_about)
+        help_menu.addAction(act_about)
 
 
 
@@ -565,4 +572,31 @@ class MainWindow(QMainWindow):
             else:
                 self.metadata_editor.refresh_from_doc()
         self._run_validation()
+        
+        
+    def _on_about(self) -> None:
+        try:
+            app_ver = pkg_version("open-eds-studio")
+        except PackageNotFoundError:
+            app_ver = "0.1.0-alpha"
+    
+        plugins_path = self.user_plugins_dir or "Not configured"
+        db_path = self.sysconfig.get("catalog", {}).get("db_path", "Default")
+    
+        about_html = (
+             f"<h3>Open EDS Studio <small>(v{app_ver})</small></h3>"
+             "<p>Open-source, cross-platform desktop workbench for creating, validating, "
+             "and assembling CANopen Electronic Data Sheets (<code>.eds</code>), "
+             "Device Configuration Files (<code>.dcf</code>), and multi-node bus topologies.</p>"
+             "<p><b>Repository:</b> <a href='https://github.com/ju-emb/open-eds-studio.git'>"
+             "https://github.com</a><br>"
+             "<b>License:</b> MIT License<br>"
+             f"<b>Active Profile:</b> <code>{self.workenv.upper()}</code><br>"
+             f"<b>User Plugins Folder:</b> <code>{plugins_path}</code><br>"
+             f"<b>Catalog Database:</b> <code>{db_path}</code></p>"
+             "<p><small>Built around Lely CANopen (<code>dcf2c</code> / <code>dcfgen</code>). "
+             "Architected and maintained by ju-emb with AI-assisted development.</small></p>"
+        )
+        QMessageBox.about(self, "About Open EDS Studio", about_html)
+
 
