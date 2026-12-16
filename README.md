@@ -76,4 +76,3 @@ Released under the **MIT License** — see [LICENSE](LICENSE) for details.
 
 * **[Lely CANopen](https://lely.com):** Built around Lely's open-source CANopen stack, `dcf2c`, and `dcfgen` toolchain.
 * **AI-Assisted Development:** Architected, tested on physical STM32 CANopen hardware, and maintained by the project author, with code generation and refactoring assistance from Google's AI assistant.
-ju-emb
