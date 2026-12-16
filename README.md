@@ -36,7 +36,7 @@ Designed for embedded engineers working with open-source CANopen stacks (such as
 
 ### Install & Run
 ```bash
-git clone https://github.com<your-org>/open-eds-studio.git
+git clone https://github.com/ju-emb/open-eds-studio.git
 cd open-eds-studio
 python3 -m venv .venv
 source .venv/bin/activate
@@ -76,3 +76,4 @@ Released under the **MIT License** — see [LICENSE](LICENSE) for details.
 
 * **[Lely CANopen](https://lely.com):** Built around Lely's open-source CANopen stack, `dcf2c`, and `dcfgen` toolchain.
 * **AI-Assisted Development:** Architected, tested on physical STM32 CANopen hardware, and maintained by the project author, with code generation and refactoring assistance from Google's AI assistant.
+ju-emb
