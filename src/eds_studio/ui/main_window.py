@@ -31,6 +31,7 @@ from eds_studio.ui.metadata_editor import MetadataEditorWidget
 from eds_studio.ui.bus_configurator import BusConfiguratorWidget
 from eds_studio.ui.device_builder import GraphicalDeviceBuilderWidget
 from eds_studio.ui.schematic_canvas import BusSchematicTabWidget
+from eds_studio.ui.symbol_editor import SymbolEditorTabWidget
 
 
 class MainWindow(QMainWindow):
@@ -168,6 +169,11 @@ class MainWindow(QMainWindow):
 
         self.schematic_tab = BusSchematicTabWidget(self.catalog, self.sysconfig, self)
         self.tabs.addTab(self.schematic_tab, "6. Bus Schematic (CAD)")
+        
+        self.symbol_editor = SymbolEditorTabWidget(self)
+        self.symbol_editor.device_generated.connect(self._on_device_built)
+        self.tabs.addTab(self.symbol_editor, "7. Symbol & OD Architect")
+
         
         self.tabs.currentChanged.connect(self._on_tab_changed)
         
@@ -558,6 +564,8 @@ class MainWindow(QMainWindow):
         
     def _on_metadata_changed(self):
         self._sync_all_views(doc_replaced=False)
+
+
 
     def _sync_all_views(self, doc_replaced: bool = False) -> None:
         """Single entry point to keep every tab, title bar, and validator synchronized."""

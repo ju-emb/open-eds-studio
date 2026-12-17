@@ -83,6 +83,10 @@ class CanObject:
         if 0x6000 <= self.index <= 0x9FFF:
             return "DeviceProfile"
         return "Other"
+    
+    @property
+    def is_compound(self) -> bool:
+        return bool(self.subindices)
 
 @dataclass
 class FileInfo:
