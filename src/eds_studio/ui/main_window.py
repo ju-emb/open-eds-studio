@@ -32,7 +32,8 @@ from eds_studio.ui.bus_configurator import BusConfiguratorWidget
 from eds_studio.ui.device_builder import GraphicalDeviceBuilderWidget
 from eds_studio.ui.schematic_canvas import BusSchematicTabWidget
 from eds_studio.ui.symbol_editor import SymbolEditorTabWidget
-
+from eds_studio.ui.icon_resolver import get_tab_icon
+from eds_studio.ui.welcome_tab import WelcomeTabWidget
 
 class MainWindow(QMainWindow):
     def __init__(self, workenv: str = "prod", parent=None):
@@ -147,34 +148,62 @@ class MainWindow(QMainWindow):
 
         self.tabs = QTabWidget()
         
-        splitter = QSplitter(Qt.Horizontal)
-        self.tabs.addTab(splitter, "1. Object Dictionary")
+        self.welcome_tab = WelcomeTabWidget(workenv=self.workenv, parent=self)
+        self.welcome_tab.action_triggered.connect(self._on_welcome_action)
         
+        splitter = QSplitter(Qt.Horizontal)
+
         self.pdo_mapper = PdoMapperWidget(self.doc, self)
         self.pdo_mapper.document_modified.connect(self._on_pdo_mapper_changed)
-        self.tabs.addTab(self.pdo_mapper, "2. Visual PDO Mapping (64-Bit)")
         
         self.metadata_editor = MetadataEditorWidget(self.doc, self)
         self.metadata_editor.document_modified.connect(self._on_metadata_changed)
-        self.tabs.addTab(self.metadata_editor, "3. Device & File Info")
         
         self.bus_configurator = BusConfiguratorWidget(self.catalog, self.sysconfig, self)
-        self.tabs.addTab(self.bus_configurator, "4. Bus Configurator (master.yml)")
 
         self.device_builder = GraphicalDeviceBuilderWidget(
             user_plugins_dir=self.user_plugins_dir, parent=self
         )
         self.device_builder.device_generated.connect(self._on_device_built)
-        self.tabs.addTab(self.device_builder, "5. Visual Device Builder")
 
         self.schematic_tab = BusSchematicTabWidget(self.catalog, self.sysconfig, self)
-        self.tabs.addTab(self.schematic_tab, "6. Bus Schematic (CAD)")
         
         self.symbol_editor = SymbolEditorTabWidget(self)
         self.symbol_editor.device_generated.connect(self._on_device_built)
-        self.tabs.addTab(self.symbol_editor, "7. Symbol & OD Architect")
-
         
+        self._add_studio_tab(
+             self.welcome_tab, "Welcome", "welcome", "★", "#37474f",
+             "Start screen with quick actions for creating or opening CANopen devices and bus schematics.",
+        )
+        self._add_studio_tab(
+            self.symbol_editor, "Symbol Architect", "symbol", "SYM", "#1565c0",
+            "KiCad-style Symbol & Object Dictionary Architect backed by the CiA specification database.",
+        )
+        self._add_studio_tab(
+            self.device_builder, "Block Builder", "blocks", "BLK", "#2e7d32",
+            "Snap functional hardware blocks (Digital/Analog I/O, CiA 402 Servo, EEPROM) onto a virtual board.",
+        )
+        self._add_studio_tab(
+            self.schematic_tab, "Bus Schematic", "bus_cad", "CAD", "#ef6c00",
+            "Visual multi-node CANopen bus schematic: place devices and draw peer-to-peer TPDO -> RPDO wires.",
+        )
+        self._add_studio_tab(
+            self.pdo_mapper, "PDO Frame Map", "pdo", "64b", "#00838f",
+            "Visual 8-byte (64-bit) CAN frame register diagram and RPDO/TPDO slot packer.",
+        )
+        self._add_studio_tab(
+             self.metadata_editor, "Device Info", "info", "ID", "#5d4037",
+             "Edit FileInfo, DeviceInfo, supported bitrates, and Object 0x1018 Identity registers.",
+         )
+        self._add_studio_tab(
+            splitter, "Object Dictionary", "od_hex", "0x", "#455a64",
+            "Expert Object Dictionary hex tree and raw subindex property inspector.",
+        )
+        self._add_studio_tab(
+            self.bus_configurator, "Bus Table", "bus_tbl", "YML", "#6a1b9a",
+            "Tabular master.yml network configurator and dcfgen compiler.",
+        )
+
         self.tabs.currentChanged.connect(self._on_tab_changed)
         
         main_layout.addWidget(self.tabs, stretch=3)
@@ -362,6 +391,26 @@ class MainWindow(QMainWindow):
             sub.pdo_mapping = self.chk_pdo.isChecked()
 
             self._sync_all_views(doc_replaced=False)
+    def _on_welcome_action(self, action_key: str) -> None:
+        if action_key == "symbol_architect":
+            self.tabs.setCurrentWidget(self.symbol_editor)
+        elif action_key == "block_builder":
+            self.tabs.setCurrentWidget(self.device_builder)
+        elif action_key == "bus_schematic":
+            self.tabs.setCurrentWidget(self.schematic_tab)
+        elif action_key == "open_eds":
+            self._on_open()
+    
+    def _on_tab_changed(self, idx: int) -> None:
+        widget = self.tabs.widget(idx)
+        if widget is self.bus_configurator:
+            self.bus_configurator.refresh_catalog_combo()
+        elif widget is self.schematic_tab:
+            self.schematic_tab.refresh_palette()
+    
+        # Show the CiA 306 validation console only on device-editing tabs (4, 5, 6)
+        if hasattr(self, "val_group"):
+            self.val_group.setVisible(idx in (4, 5, 6))
 
     def _on_add_object(self):
         text, ok = QInputDialog.getText(self, "Add Object", "Hex Index (e.g. 0x2000):")
@@ -608,6 +657,14 @@ class MainWindow(QMainWindow):
              "Architected and maintained by ju-emb with AI-assisted development.</small></p>"
         )
         QMessageBox.about(self, "About Open EDS Studio", about_html)
+
+    def _add_studio_tab(
+        self, widget: QWidget, label: str, tab_key: str, badge: str, color: str, tooltip: str
+    ) -> int:
+        idx = self.tabs.addTab(widget, get_tab_icon(tab_key, badge, color), label)
+        self.tabs.setTabToolTip(idx, tooltip)
+        return idx
+
 
     def _on_tab_changed(self, idx: int) -> None:
         if idx == 3 and hasattr(self, "bus_configurator"):

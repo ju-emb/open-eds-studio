@@ -107,3 +107,23 @@ def get_hybrid_icon(
 
     p.end()
     return QIcon(pm)
+
+def get_tab_icon(tab_key: str, badge_text: str, color_hex: str) -> QIcon:
+    """Returns a designer tab_<key>.svg icon if present, or paints a crisp 18x18 colored badge."""
+    svg_path = resolve_svg_path(f"tab_{tab_key}")
+    if svg_path:
+        return QIcon(str(svg_path))
+
+    pm = QPixmap(18, 18)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(QPen(QColor(color_hex).darker(120), 1.2))
+    p.setBrush(QBrush(QColor(color_hex)))
+    p.drawRoundedRect(1, 1, 16, 16, 4.0, 4.0)
+    p.setPen(QColor("#ffffff"))
+    p.setFont(QFont("Sans", 7, QFont.Bold))
+    p.drawText(QRectF(1, 1, 16, 16), Qt.AlignCenter, badge_text)
+    p.end()
+    return QIcon(pm)
+

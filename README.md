@@ -1,7 +1,7 @@
 
 # Open EDS Studio
 
-> **Status: `v0.1.0-alpha`** — Functional alpha release. Bug reports, hardware profiles, and stack exporter plugins are warmly welcomed!
+> **Status: `v0.2.0-alpha`** — Functional alpha release. Bug reports, hardware profiles, and stack exporter plugins are warmly welcomed!
 
 **Open EDS Studio** is an open-source, cross-platform (Linux, macOS, Windows) desktop workbench for creating, validating, and assembling **CANopen Electronic Data Sheets (`.eds`)**, **Device Configuration Files (`.dcf`)**, and multi-node **CANopen bus topologies**.
 
@@ -11,20 +11,23 @@ Designed for embedded engineers working with open-source CANopen stacks (such as
 
 ## Key Features
 
-1. **Object Dictionary Inspector & Editor:**
-   - Full support for `VAR`, `ARRAY`, and `RECORD` objects (`0x1000`–`0x9FFF`), subindices, access types (`ro`, `rw`, `rww`, `const`), and CiA 301 data types.
-2. **Visual 64-Bit PDO Mapping (`RPDO1..4` & `TPDO1..4`):**
-   - Pack multi-variable application objects into 8-byte (64-bit) Classic CAN frames with a live bit-usage meter and automatic `0xIIIISSLL` hex encoding.
-3. **Device & File Metadata Synchronizer:**
+1. **Welcome Launcher & Visual-First Workflow:**
+   - Starts with a clean, approachable quick-start screen and organizes tabs from visual CAD modeling down to raw hex inspection.
+2. **EDA-Style Symbol & OD Architect (DB-Backed):**
+   - Build custom CANopen devices visually by dragging standard CiA 301, 401, 402, and 404 objects from a normalized SQLite specification catalog onto a schematic chip package with automatic CiA guardrails.
+3. **Visual Drag-and-Drop Device Builder:**
+   - Snap functional hardware blocks (*Digital Inputs/Outputs*, *16-Bit Analog I/O*, *CiA 402 Servo Axis*, *EEPROM Save/Restore*, *Custom `0x2000+` Parameters*) onto a virtual device board to synthesize a complete, validated `.eds` automatically.
+4. **Visual Bus Schematic (CAD) & Peer-to-Peer PDO Router:**
+   - Place devices from your catalog onto an infinite zoomable grid, route orthogonal **Sender TPDO → Receiver RPDO** schematic wires between pins, save `.canproj` topologies, and generate `master.yml` / `master.dcf` in one click.
+5. **Color-Coded 8-Byte CAN Frame Register Map (`RPDO1..4` & `TPDO1..4`):**
+   - Pack multi-variable application objects into 64-bit Classic CAN frames with a live datasheet-style Byte 0–7 register diagram and automatic `0xIIIISSLL` hex encoding.
+6. **Device & File Metadata Synchronizer:**
    - Edits `[FileInfo]`, `[DeviceInfo]`, supported CAN bitrates, and keeps Object `0x1018` (*Identity Object*) synchronized automatically.
-4. **Bus Configurator & Peer-to-Peer PDO Router (`master.yml` / `dcfgen`):**
-   - Assemble multi-node CANopen networks from your product catalog, wire **Sender TPDO → Receiver RPDO** peer-to-peer links visually, export `master.yml`, and invoke Lely's `dcfgen` directly from the UI.
-5. **Visual Drag-and-Drop Device Builder:**
-   - Drag functional hardware blocks (*Digital Inputs/Outputs*, *16-Bit Analog I/O*, *CiA 402 Servo Axis*, *EEPROM Save/Restore*, *Custom `0x2000+` Parameters*) onto a virtual device board to synthesize a complete, validated `.eds` automatically.
-6. **SQLite Product & Revision Catalog:**
-   - Track Vendor IDs, Product Codes, Revisions, and `.eds` paths locally in SQLite (with customizable table/view support for ERP/PLM integration).
-7. **Zero-Core-Edit Plugin System:**
-   - Extend device templates, visual builder blocks, and target stack exporters by dropping a single `.py` file into your user plugin folder.
+7. **Object Dictionary Inspector & Editor (Expert):**
+   - Full support for `VAR`, `ARRAY`, and `RECORD` objects (`0x1000`–`0x9FFF`), subindices, access types (`ro`, `rw`, `rww`, `const`), and CiA 301 data types.
+8. **SQLite Product & Revision Catalog + Zero-Core-Edit Plugin System:**
+   - Track Vendor IDs, Product Codes, Revisions, and `.eds` paths locally in SQLite, and extend templates, builder blocks, custom `.svg` icons, and stack exporters via single-file `.py` plugins.
+
 
 ---
 
