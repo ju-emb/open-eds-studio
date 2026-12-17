@@ -74,6 +74,12 @@ See **[PLUGINS.md](PLUGINS.md)** for a complete guide and working example.
 
 Released under the **MIT License** — see [LICENSE](LICENSE) for details.
 
+## Companion Firmware Starter (STM32 HAL_FDCAN)
+
+Looking to run your generated `*_sdev.c` Object Dictionaries on bare-metal STM32 microcontrollers?
+
+- **[lely-stm32-fdcan-starter](https://github.com/ju-emb/lely-stm32-fdcan-starter.git)** — Ready-to-import STM32CubeIDE workspace template integrating upstream `lely-core` via a portable `HAL_FDCAN` driver bridge (compatible with STM32G0B1, STM32G4, STM32H5, STM32H7, and STM32U5).
+
 
 ## Acknowledgments
 
