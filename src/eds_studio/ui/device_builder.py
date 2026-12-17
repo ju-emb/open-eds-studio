@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, Signal, QSize
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFormLayout, QGroupBox, QHBoxLayout,
     QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
@@ -17,7 +17,7 @@ from eds_studio.core.eds_model import EdsDocument
 from eds_studio.plugins.contracts import FunctionalBlockPlugin
 from eds_studio.plugins.loader import load_block_plugins
 from eds_studio.plugins.templates.cia301 import create_minimal_cia301
-
+from eds_studio.ui.icon_resolver import get_hybrid_icon
 
 @dataclass
 class BoardBlockInstance:
@@ -78,8 +78,14 @@ class GraphicalDeviceBuilderWidget(QWidget):
         self.lst_palette.clear()
         for plugin in self.available_blocks:
             item = QListWidgetItem(f"{plugin.icon_badge}  {plugin.title}\n      {plugin.description}")
+            item.setIcon(get_hybrid_icon(
+                pin_side="internal",
+                icon_name=plugin.plugin_id,
+                explicit_path=plugin.icon_svg_path,
+            ))
             item.setData(Qt.UserRole, plugin.plugin_id)
             self.lst_palette.addItem(item)
+
 
     def _build_ui(self):
         root = QVBoxLayout(self)

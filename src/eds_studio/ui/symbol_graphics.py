@@ -196,8 +196,9 @@ class SymbolEditorView(QGraphicsView):
 
     spec_object_dropped = Signal(int)
 
-    def __init__(self, scene: QGraphicsScene, parent=None):
+    def __init__(self, scene: QGraphicsScene, can_accept_cb=None, parent=None):
         super().__init__(scene, parent)
+        self._can_accept_cb = can_accept_cb
         self.setRenderHint(QPainter.Antialiasing)
         self.setAcceptDrops(True)
 
@@ -212,26 +213,35 @@ class SymbolEditorView(QGraphicsView):
         for y in range(top, int(rect.bottom()), step):
             painter.drawLine(int(rect.left()), y, int(rect.right()), y)
 
+    def _extract_valid_idx(self, event) -> Optional[int]:
+        src = event.source()
+        if not isinstance(src, QListWidget):
+            return None
+        item = src.currentItem()
+        obj_idx = item.data(Qt.UserRole) if item else None
+        if not isinstance(obj_idx, int):
+            return None
+        if self._can_accept_cb and not self._can_accept_cb(obj_idx):
+            return None
+        return obj_idx
+
     def dragEnterEvent(self, event) -> None:
-        if isinstance(event.source(), QListWidget):
+        if self._extract_valid_idx(event) is not None:
             event.acceptProposedAction()
         else:
             event.ignore()
 
     def dragMoveEvent(self, event) -> None:
-        if isinstance(event.source(), QListWidget):
+        if self._extract_valid_idx(event) is not None:
             event.acceptProposedAction()
         else:
             event.ignore()
 
     def dropEvent(self, event) -> None:
-        src = event.source()
-        if isinstance(src, QListWidget):
-            item = src.currentItem()
-            obj_idx = item.data(Qt.UserRole) if item else None
+        obj_idx = self._extract_valid_idx(event)
+        if obj_idx is not None:
             event.acceptProposedAction()
-            if isinstance(obj_idx, int):
-                self.spec_object_dropped.emit(obj_idx)
+            self.spec_object_dropped.emit(obj_idx)
             return
         event.ignore()
 

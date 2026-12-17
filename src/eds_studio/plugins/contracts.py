@@ -7,7 +7,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, List, Tuple
+from typing import Any, List, Tuple, Optional
 from eds_studio.core.eds_model import EdsDocument
 
 @dataclass
@@ -112,6 +112,11 @@ class FunctionalBlockPlugin(ABC):
     @property
     def sort_order(self) -> int:
         return 50
+    
+    @property
+    def icon_svg_path(self) -> Optional[str]:
+        """Optional path to a custom .svg icon for this block plugin."""
+        return None
 
     def parameters(self) -> List[TemplateParam]:
         return []

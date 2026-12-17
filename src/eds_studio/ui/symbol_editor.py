@@ -12,12 +12,33 @@ from PySide6.QtWidgets import (
     QListWidgetItem, QMessageBox, QPushButton, QSplitter,
     QVBoxLayout, QWidget,
 )
+from PySide6.QtCore import QPoint, QSize, Qt, Signal
+from PySide6.QtGui import QDrag
 from eds_studio.core.eds_model import CanObject, EdsDocument, SubObject
 from eds_studio.db.spec_repository import CiaSpecDatabase
 from eds_studio.plugins.templates.cia301 import create_minimal_cia301
 from eds_studio.ui.symbol_graphics import DevicePackageSymbolItem, SymbolEditorView
+from eds_studio.ui.icon_resolver import get_hybrid_icon
+
 
 MANDATORY_CORE = {0x1000, 0x1001, 0x1018}
+
+class SpecLibraryListWidget(QListWidget):
+    """Library list that attaches the object's SVG or vector pin badge to the drag cursor."""
+
+    def startDrag(self, supportedActions) -> None:
+        item = self.currentItem()
+        if not item:
+            return
+        drag = QDrag(self)
+        drag.setMimeData(self.mimeData([item]))
+        pin_side = item.data(Qt.UserRole + 1) or "internal"
+        hex_tag = item.data(Qt.UserRole + 2) or ""
+        icon_key = item.data(Qt.UserRole + 3)
+        pm = get_hybrid_icon(pin_side, label=hex_tag, icon_name=icon_key).pixmap(96, 26)
+        drag.setPixmap(pm)
+        drag.setHotSpot(QPoint(12, 13))
+        drag.exec(Qt.CopyAction)
 
 class SymbolEditorTabWidget(QWidget):
     """KiCad Symbol Editor-style CANopen Device Architect backed by CiaSpecDatabase."""
@@ -36,6 +57,9 @@ class SymbolEditorTabWidget(QWidget):
 
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
+
+        self.lst_library = SpecLibraryListWidget()
+        self.lst_library.setIconSize(QSize(32, 26))
 
         # Top Bar: Profile Selector + Device Name + Reset / Apply
         top = QHBoxLayout()
@@ -88,7 +112,12 @@ class SymbolEditorTabWidget(QWidget):
         sym_box = QGroupBox("2. Device Symbol Package (Blue=RPDO Input | Green=TPDO Output | Inner=SDO)")
         sym_layout = QVBoxLayout(sym_box)
         self.scene = QGraphicsScene(self)
-        self.view = SymbolEditorView(self.scene, self)
+        self.view = SymbolEditorView(
+            self.scene,
+            can_accept_cb=lambda idx: idx not in self.draft_doc.objects,
+            parent=self,
+        )
+
         self.view.spec_object_dropped.connect(self._add_spec_object)
         sym_layout.addWidget(self.view)
         splitter.addWidget(sym_box)
@@ -111,7 +140,6 @@ class SymbolEditorTabWidget(QWidget):
         return self.cmb_profile.currentData()
 
     def _on_profile_changed(self) -> None:
-        self._refresh_library_list()
         if hasattr(self, "draft_doc"):
             prof = self._current_profile()
             self.draft_doc.objects[0x1000].default_value = prof["device_type_hex"]
@@ -119,6 +147,7 @@ class SymbolEditorTabWidget(QWidget):
                 if entry.object_idx not in self.draft_doc.objects:
                     self._add_spec_object(entry.object_idx, silent=True)
             self._redraw_symbol()
+        self._refresh_library_list()
 
     def _on_name_changed(self, text: str) -> None:
         if hasattr(self, "draft_doc"):
@@ -149,13 +178,23 @@ class SymbolEditorTabWidget(QWidget):
         self.lst_library.clear()
         prof = self._current_profile()
         entries = self.spec_db.query_objects(prof["code"], search=self.txt_search.text())
+        already_placed = set(self.draft_doc.objects.keys()) if hasattr(self, "draft_doc") else set()
+
         for e in entries:
             if e.object_idx in MANDATORY_CORE:
                 continue
             pin_tag = {"left": "[IN/RPDO]", "right": "[OUT/TPDO]", "internal": "[SDO]"}.get(e.pin_side, "")
+            icon_key = f"obj_{e.object_idx:04x}"
             item = QListWidgetItem(f"0x{e.object_idx:04X} {e.object_name}  {pin_tag}\n   {e.category_name} — {e.description}")
+            item.setIcon(get_hybrid_icon(e.pin_side, icon_name=icon_key))
             item.setData(Qt.UserRole, e.object_idx)
+            item.setData(Qt.UserRole + 1, e.pin_side)
+            item.setData(Qt.UserRole + 2, f"0x{e.object_idx:04X}")
+            item.setData(Qt.UserRole + 3, icon_key)
+            if e.object_idx in already_placed:
+                item.setFlags(item.flags() & ~Qt.ItemIsEnabled)
             self.lst_library.addItem(item)
+
 
     def _on_lib_double_click(self) -> None:
         item = self.lst_library.currentItem()
@@ -179,6 +218,7 @@ class SymbolEditorTabWidget(QWidget):
         self._selected_idx = object_idx
         self._redraw_symbol()
         self._rebuild_inspector(object_idx)
+        self._refresh_library_list()
 
     def _on_add_custom_mfg(self) -> None:
         next_idx = 0x2000
@@ -316,6 +356,7 @@ class SymbolEditorTabWidget(QWidget):
         self._selected_idx = None
         self._redraw_symbol()
         self._rebuild_inspector(None)
+        self._refresh_library_list()
 
     def _on_commit_to_editor(self) -> None:
         right_mappable = [
