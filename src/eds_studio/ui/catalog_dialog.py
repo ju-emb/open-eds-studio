@@ -62,11 +62,20 @@ class ProductCatalogDialog(QDialog):
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
         self.table.setSelectionMode(QTableWidget.SingleSelection)
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
-        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
-        self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.Stretch)
+
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.Interactive)
+        header.setStretchLastSection(True)
+        self.table.setColumnWidth(0, 110)  # Product Code
+        self.table.setColumnWidth(1, 100)  # Revision
+        self.table.setColumnWidth(2, 200)  # Product Name
+        self.table.setColumnWidth(3, 150)  # Vendor Name
+        self.table.setColumnWidth(4, 280)  # Linked EDS
+
         self.table.itemSelectionChanged.connect(self._on_row_selected)
         self.table.doubleClicked.connect(self._on_apply_to_eds)
         root.addWidget(self.table, stretch=2)
+
 
         # Editor Form for Selected / New Entry
         edit_box = QGroupBox("Product Entry Details")
