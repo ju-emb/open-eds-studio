@@ -389,8 +389,8 @@ class MainWindow(QMainWindow):
             sub.low_limit = self.txt_low.text().strip() or None
             sub.high_limit = self.txt_high.text().strip() or None
             sub.pdo_mapping = self.chk_pdo.isChecked()
-
-            self._sync_all_views(doc_replaced=False)
+        self._sync_all_views(doc_replaced=False)
+        
     def _on_welcome_action(self, action_key: str) -> None:
         if action_key == "symbol_architect":
             self.tabs.setCurrentWidget(self.symbol_editor)
