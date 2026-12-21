@@ -361,11 +361,11 @@ class SymbolEditorTabWidget(QWidget):
     def _on_commit_to_editor(self) -> None:
         right_mappable = [
             self.draft_doc.objects[idx] for idx, side in sorted(self._pin_sides.items())
-            if side == "right" and idx in self.draft_doc.objects
+            if idx >= 0x2000 and side == "right" and idx in self.draft_doc.objects
         ]
         left_mappable = [
             self.draft_doc.objects[idx] for idx, side in sorted(self._pin_sides.items())
-            if side == "left" and idx in self.draft_doc.objects
+            if idx >= 0x2000 and side == "left" and idx in self.draft_doc.objects
         ]
 
         self._pack_auto_pdo(is_tx=True, objs=right_mappable)
