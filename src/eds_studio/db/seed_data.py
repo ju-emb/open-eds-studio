@@ -111,6 +111,14 @@ def seed_database(conn: sqlite3.Connection) -> None:
         (0, "Highest Sub-index Supported", 0x0005, "const", "1", 1, 0),
         (1, "Polarity Outputs Bank 1", 0x0005, "rw", "0", 1, 1),
     ])
+    add_obj(0x6206, "Digital I/O", 0x08, None, "rw", "Error Mode Output 8-Bit", "Output fault mode on CAN bus error.", "", [(401, 0, "internal")], [
+        (0, "Highest Sub-index Supported", 0x0005, "const", "1", 1, 0),
+        (1, "Error Mode Outputs Bank 1", 0x0005, "rw", "0xFF", 1, 1),
+    ])
+    add_obj(0x6207, "Digital I/O", 0x08, None, "rw", "Error Value Output 8-Bit", "Safe fallback state on CAN bus error.", "", [(401, 0, "internal")], [
+        (0, "Highest Sub-index Supported", 0x0005, "const", "1", 1, 0),
+        (1, "Error Value Outputs Bank 1", 0x0005, "rw", "0", 1, 1),
+    ])
     add_obj(0x6401, "Analog I/O", 0x08, None, "ro", "Read Analog Input 16-Bit", "16-bit analog inputs.", "", [(401, 0, "right")], [
         (0, "Highest Sub-index Supported", 0x0005, "const", "2", 1, 0),
         (1, "Analog Input 1", 0x0003, "ro", "0", 1, 1),
