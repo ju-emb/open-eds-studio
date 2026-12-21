@@ -93,7 +93,10 @@ def seed_database(conn: sqlite3.Connection) -> None:
         (0, "Highest Sub-index Supported", 0x0005, "const", "1", 1, 0),
         (1, "Save All Parameters", 0x0007, "rw", "0x00000001", 1, 0),
     ])
-
+    add_obj(0x1011, "System & NMT", 0x08, None, "rw", "Restore Default Parameters", "Restores factory default parameters when 'load' (0x64616F6C) is written.", "", [(301, 0, "internal"), (401, 0, "internal"), (402, 0, "internal"), (404, 0, "internal")], [
+        (0, "Highest Sub-index Supported", 0x0005, "const", "1", 1, 0),
+        (1, "Restore All Default Parameters", 0x0007, "rw", "0x00000001", 1, 0),
+    ])
     # CiA 401 Generic I/O
     add_obj(0x6000, "Digital I/O", 0x08, None, "ro", "Read Digital Input 8-Bit", "8-bit digital input banks.", "", [(401, 0, "right")], [
         (0, "Highest Sub-index Supported", 0x0005, "const", "1", 1, 0),
@@ -111,13 +114,13 @@ def seed_database(conn: sqlite3.Connection) -> None:
         (0, "Highest Sub-index Supported", 0x0005, "const", "1", 1, 0),
         (1, "Polarity Outputs Bank 1", 0x0005, "rw", "0", 1, 1),
     ])
-    add_obj(0x6206, "Digital I/O", 0x08, None, "rw", "Error Mode Output 8-Bit", "Output fault mode on CAN bus error.", "", [(401, 0, "internal")], [
+    add_obj(0x6206, "Digital I/O", 0x08, None, "rw", "Error Mode Output 8-Bit", "Output fault mode on CAN bus error (1 = apply Error Value).", "", [(401, 0, "internal")], [
         (0, "Highest Sub-index Supported", 0x0005, "const", "1", 1, 0),
-        (1, "Error Mode Outputs Bank 1", 0x0005, "rw", "0xFF", 1, 1),
+        (1, "Error Mode Outputs Bank 1", 0x0005, "rw", "0xFF", 1, 0),
     ])
-    add_obj(0x6207, "Digital I/O", 0x08, None, "rw", "Error Value Output 8-Bit", "Safe fallback state on CAN bus error.", "", [(401, 0, "internal")], [
+    add_obj(0x6207, "Digital I/O", 0x08, None, "rw", "Error Value Output 8-Bit", "Safe fallback output state on CAN bus error.", "", [(401, 0, "internal")], [
         (0, "Highest Sub-index Supported", 0x0005, "const", "1", 1, 0),
-        (1, "Error Value Outputs Bank 1", 0x0005, "rw", "0", 1, 1),
+        (1, "Error Value Outputs Bank 1", 0x0005, "rw", "0", 1, 0),
     ])
     add_obj(0x6401, "Analog I/O", 0x08, None, "ro", "Read Analog Input 16-Bit", "16-bit analog inputs.", "", [(401, 0, "right")], [
         (0, "Highest Sub-index Supported", 0x0005, "const", "2", 1, 0),
