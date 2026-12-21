@@ -3,14 +3,25 @@ Created on Dec 15, 2026
 
 @author: jgnoss
 '''
+
 from __future__ import annotations
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
 from typing import Any
 from eds_studio.core.eds_model import EdsDocument
 from eds_studio.plugins.contracts import ExporterPlugin, ExportResult
+
+def _sanitize_c_identifier(raw: str) -> str:
+    """Converts a filename or product string into a valid C identifier."""
+    cleaned = re.sub(r"[^0-9A-Za-z_]", "_", raw.strip())
+    if not cleaned:
+        return "canopen_sdev"
+    if cleaned[0].isdigit():
+        return f"dev_{cleaned}"
+    return cleaned
 
 class LelyCDeviceExporter(ExporterPlugin):
     """Exports a static C Object Dictionary via Lely's dcf2c CLI tool."""
@@ -53,7 +64,9 @@ class LelyCDeviceExporter(ExporterPlugin):
         if not dcf2c_bin:
             return ExportResult(False, self.unavailable_reason())
 
-        symbol_name = options.get("symbol_name") or f"{output_path.stem}"
+        raw_symbol = options.get("symbol_name") or output_path.stem
+        symbol_name = _sanitize_c_identifier(str(raw_symbol))
+
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp_eds = Path(tmpdir) / f"{output_path.stem}.eds"
             doc.save(tmp_eds)
@@ -69,3 +82,4 @@ class LelyCDeviceExporter(ExporterPlugin):
             f"Generated Lely C device '{symbol_name}' at:\n{output_path}",
             [output_path],
         )
+
