@@ -9,6 +9,29 @@ Designed for embedded engineers working with open-source CANopen stacks (such as
 
 ---
 
+## Visual Tour
+
+### Guided Onboarding & Hardware Workflows
+Start from a newcomer-friendly welcome hub with quick access to visual chip synthesis, CiA device templates, and recent `.eds` projects.
+
+![Welcome Hub](docs/images/welcome.png)
+
+### EDA Symbol & Object Dictionary Architect
+Drag and drop CiA 301 / 401 / 402 / 404 registers onto an interactive chip package to synthesize a compliant Object Dictionary and initial PDO mappings automatically.
+
+![Symbol & OD Architect](docs/images/symbol_architect.png)
+
+### 64-Bit CANopen PDO Frame Mapper
+Inspect and pack TPDO and RPDO payloads across a visual 8-byte CAN frame diagram with live bit-offset and overrun validation.
+
+![PDO Frame Map](docs/images/pdo_frame_map.png)
+
+### Multi-Node CAD Bus Schematic & `dcfgen` Integration
+Wire multiple slave `.eds` nodes together on a visual CAN bus schematic, link TPDOs to RPDOs, and export a ready-to-build `master.yml` for Lely's `dcfgen` toolchain.
+
+![Multi-Node Bus Schematic](docs/images/bus_schematic.png)
+
+
 ## Key Features
 
 1. **Welcome Launcher & Visual-First Workflow:**
