@@ -93,7 +93,7 @@ def seed_database(conn: sqlite3.Connection) -> None:
         (0, "Highest Sub-index Supported", 0x0005, "const", "1", 1, 0),
         (1, "Save All Parameters", 0x0007, "rw", "0x00000001", 1, 0),
     ])
-    add_obj(0x1011, "System & NMT", 0x08, None, "rw", "Restore Default Parameters", "Restores factory default parameters when 'load' (0x64616F6C) is written.", "", [(301, 0, "internal"), (401, 0, "internal"), (402, 0, "internal"), (404, 0, "internal")], [
+    add_obj(0x1011, "Core Communication", 0x08, None, "rw", "Restore Default Parameters", "Restores factory default parameters when 'load' (0x64616F6C) is written.", "", [(301, 0, "internal"), (401, 0, "internal"), (402, 0, "internal"), (404, 0, "internal")], [
         (0, "Highest Sub-index Supported", 0x0005, "const", "1", 1, 0),
         (1, "Restore All Default Parameters", 0x0007, "rw", "0x00000001", 1, 0),
     ])
