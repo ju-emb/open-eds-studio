@@ -2,6 +2,7 @@
 # Open EDS Studio
 
 > **Status: `v0.2.0-alpha`** — Functional alpha release. Bug reports, hardware profiles, and stack exporter plugins are warmly welcomed!
+It is considered Work in Progress, under active development and field testing. Interfaces, templates, and documentation may continue to evolve.
 
 **Open EDS Studio** is an open-source, cross-platform (Linux, macOS, Windows) desktop workbench for creating, validating, and assembling **CANopen Electronic Data Sheets (`.eds`)**, **Device Configuration Files (`.dcf`)**, and multi-node **CANopen bus topologies**.
 
